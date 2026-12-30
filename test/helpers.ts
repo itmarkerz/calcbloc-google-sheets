@@ -12,9 +12,9 @@ export const HTML_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "app
  * No API key is saved unless `key` is given (the add-on works without one); `anonymousPerDay` lowers the fake
  * API's no-key daily allowance.
  */
-export function setup(opts: { limits?: boolean; key?: string; anonymousPerDay?: number } = {}) {
+export function setup(opts: { limits?: boolean; key?: string; anonymousPerDay?: number; calculationYears?: Record<string, string[]> } = {}) {
   const clock = { t: Date.UTC(2026, 10, 11, 12), now() { return this.t; } };
-  const api = createFakeApi({ keys: [TEST_KEY], limits: opts.limits ?? false, clock, anonymousPerDay: opts.anonymousPerDay });
+  const api = createFakeApi({ keys: [TEST_KEY], limits: opts.limits ?? false, clock, anonymousPerDay: opts.anonymousPerDay, calculationYears: opts.calculationYears });
   const gas = createGas({ handler: api.handler, whitelist: WHITELIST, htmlDir: HTML_DIR, clock });
   installGlobals(gas.globals);
   if (opts.key) gas.userProps.setProperty("calcbloc.apiKey", opts.key);

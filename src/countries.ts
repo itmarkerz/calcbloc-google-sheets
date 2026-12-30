@@ -12,6 +12,8 @@ export interface Country {
   currency: string;
   currentYear: string;
   years: string[];
+  /** Tax years the calculations can use, newest first (calculation_years, API 1.11+); absent in older responses. */
+  calcYears?: string[];
   endpoints: string[];
   tablesOnly: boolean;
   tablesPageUrl: string;
@@ -33,6 +35,7 @@ interface ApiCountry {
   name: string;
   currency: string;
   current_year: string;
+  calculation_years?: string[];
   years_available?: string[];
   years?: string[];
   available_endpoints?: string[];
@@ -59,6 +62,7 @@ export function compactCountries(raw: { countries: ApiCountry[] }): Country[] {
       currency: c.currency,
       currentYear: c.current_year,
       years: c.years_available ?? c.years ?? [c.current_year],
+      ...(Array.isArray(c.calculation_years) && c.calculation_years.length ? { calcYears: c.calculation_years } : {}),
       endpoints: c.available_endpoints ?? Object.keys(c.endpoints ?? {}),
       tablesOnly: c.tables_only ?? !c.endpoints?.["net-salary"],
       tablesPageUrl: t?.pageUrl ?? "",

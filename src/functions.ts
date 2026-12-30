@@ -84,9 +84,18 @@ function runCalc(a: CalcArgs): Cell | Cell[][] {
     const hint = a.endpoint === "net-salary" ? ` For tax on a taxable amount from the official bands, use =CALCBLOC_BAND_TAX("${country.code}", amount).` : "";
     throw new CalcBlocError(`${a.label} is not available for ${country.name} yet (tax tables only).${hint} Tables: ${country.tablesPageUrl}`, "unsupported_country");
   }
+  // No year (or "latest"): the API uses the newest year that has started. Otherwise one of the years the calculator has.
   const y = text(first(a.year)).toLowerCase();
-  if (y && y !== "latest" && y !== "current" && y !== country.currentYear && !country.currentYear.startsWith(`${y}-`)) {
-    throw new CalcBlocError(`Calculations use ${country.name}'s current tax year (${country.currentYear}) only. Rates for ${y} are in the tax tables: =CALCBLOC_RATE or Extensions > CalcBloc > Insert tax table.`, "unsupported_year");
+  const calcYears = country.calcYears?.length ? country.calcYears : [country.currentYear];
+  let year: string | undefined;
+  if (y && y !== "latest" && y !== "current") {
+    year = calcYears.find((x) => x === y || x.startsWith(`${y}-`));
+    if (!year) {
+      const which = calcYears.length > 1 ? `the tax years ${calcYears.join(", ")}` : `the current tax year (${calcYears[0]}) only`;
+      throw new CalcBlocError(`Calculations for ${country.name} use ${which}. Rates for ${y} are in the tax tables: =CALCBLOC_RATE or Extensions > CalcBloc > Insert tax table.`, "unsupported_year");
+    }
+    // A single calculation year is what the API uses anyway: leave it out so the request (and its cache entry) stays the same.
+    if (calcYears.length === 1) year = undefined;
   }
   const opts = parseOptions(first(a.options));
   const result = opts.result;
@@ -103,7 +112,7 @@ function runCalc(a: CalcArgs): Cell | Cell[][] {
       cellError.set(v, `Salary must be a number of 0 or more; got "${text(v).slice(0, 30)}".`);
       return null;
     }
-    if (!reqFor.has(n)) reqFor.set(n, { path: `/${a.endpoint}`, params: { country: country.code, salary: n, region, ...opts } });
+    if (!reqFor.has(n)) reqFor.set(n, { path: `/${a.endpoint}`, params: { country: country.code, salary: n, region, ...(year ? { year } : {}), ...opts } });
     return n;
   };
   const amounts = mapInput(a.amount, check);

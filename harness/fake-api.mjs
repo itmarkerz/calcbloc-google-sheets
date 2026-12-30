@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), "..", "test", "fixtures");
 const read = (p) => JSON.parse(readFileSync(join(FIX, p), "utf8"));
-const countries = read("api/countries.json");
+const baseCountries = read("api/countries.json");
 
 const RECORDED = {
   "net-salary|us|60000|ca": "api/net-salary_us_60000_ca.json",
@@ -72,7 +72,7 @@ function synthetic(endpoint, c, salary, region) {
 }
 
 function tableFile(country, year, region) {
-  const meta = countries.countries.find((c) => c.code === country);
+  const meta = baseCountries.countries.find((c) => c.code === country);
   const y = year === "latest" ? meta.current_year : year;
   if (!region) return { file: `tables/${country}/${y}.json`, year: y };
   const reg = meta.endpoints["tax-tables"].regions.find((r) => r.code === region);
@@ -84,7 +84,11 @@ function tableFile(country, year, region) {
   return { file: `tables/${country}/${y}/${region}.json`, year: y };
 }
 
-export function createFakeApi({ keys = [], limits = true, clock = { now: () => Date.now() }, anonymousPerDay = 300 } = {}) {
+// calculationYears: { [country]: years } adds API 1.11's calculation_years to those countries (as from 1 January 2027).
+export function createFakeApi({ keys = [], limits = true, clock = { now: () => Date.now() }, anonymousPerDay = 300, calculationYears = {} } = {}) {
+  const countries = Object.keys(calculationYears).length
+    ? { ...baseCountries, countries: baseCountries.countries.map((c) => (calculationYears[c.code] ? { ...c, calculation_years: calculationYears[c.code] } : c)) }
+    : baseCountries;
   const usage = new Map(); // tier -> { day, minuteStart, minuteCount }
   const stats = { requests: 0, noKey: 0, byPath: {} };
   const toMidnight = () => Math.max(1, Math.ceil((86400000 - (clock.now() % 86400000)) / 1000));
@@ -119,7 +123,7 @@ export function createFakeApi({ keys = [], limits = true, clock = { now: () => D
     const tm = path.match(/^\/tax-tables\/([^/]+)\/([^/]+)$/);
     if (tm) {
       const [, country, year] = tm;
-      const meta = countries.countries.find((c) => c.code === country);
+      const meta = baseCountries.countries.find((c) => c.code === country);
       if (!meta) return error(400, "unsupported_country", `Country "${country}" is not supported.`);
       if (year !== "latest" && !meta.years_available.includes(year)) return error(404, "unsupported_year", `No ${meta.name} tax tables for "${year}". Years: ${meta.years_available.join(", ")} (or latest).`);
       const t = tableFile(country, year, q.region);
@@ -138,7 +142,8 @@ export function createFakeApi({ keys = [], limits = true, clock = { now: () => D
         return error(400, "unsupported_country", `${endpoint} is not available for ${meta.name} yet. Its tax tables are at ${meta.endpoints["tax-tables"].pageUrl} (API: ${meta.endpoints["tax-tables"].path}). See /api/v1/countries for the endpoints each country supports.`);
       const params = meta.endpoints[endpoint].parameters;
       for (const name of Object.keys(q)) if (name !== "country" && !params.some((p) => p.name === name)) return error(400, "unknown_parameter", `Unknown parameter "${name}" for ${meta.name}.`);
-      if (q.year && q.year !== "latest" && q.year !== meta.current_year) return error(400, "unsupported_year", `Calculations use the current tax year (${meta.current_year}) only.`);
+      const calcYears = meta.calculation_years ?? [meta.current_year];
+      if (q.year && q.year !== "latest" && !calcYears.includes(q.year)) return error(400, "unsupported_year", `Calculations use ${calcYears.join(", ")} only.`);
       const regionParam = params.find((p) => p.name === "region");
       if (regionParam?.required && !q.region) return error(400, "missing_parameter", `Parameter "region" is required: one of ${regionParam.values.join(", ")}.`);
       if (q.region && regionParam?.values && !regionParam.values.includes(q.region)) return error(400, "invalid_parameter", `Parameter "region" must be one of: ${regionParam.values.join(", ")}.`);

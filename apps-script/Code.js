@@ -9,13 +9,13 @@
 
 /**
  * Estimated annual take-home pay for a gross annual salary, from the CalcBloc take-home pay calculator for that
- * country (current tax year). Accepts a range of salaries and returns one result per cell.
+ * country (newest tax year that has started, or the year given). Accepts a range of salaries and returns one result per cell.
  * Data by CalcBloc (calcbloc.com/data).
  *
  * @param {string} country Country code or name, for example "us", "uk", "Germany", "new-zealand". Blank uses the default country from Settings.
  * @param {number} gross Gross annual salary in the country's currency (India: annual CTC). A cell or a range.
  * @param {string} region Optional. State, province or region, for example "ca" or "California" (required for the US and Canada).
- * @param {string} year Optional. Tax year; calculations use the current year only, so leave blank or use "latest".
+ * @param {string} year Optional. Tax year, e.g. 2027 or 2026: one of the years the calculator has. Blank or "latest" for the newest year that has started.
  * @param {string} options Optional. Extra calculator inputs as "name=value; name=value", for example "filing_status=mfj". Add "result=netMonthly" to return another result.
  * @return Annual take-home pay (net salary).
  * @customfunction
@@ -32,7 +32,7 @@ function CALCBLOC_NET(country, gross, region, year, options) {
  * @param {string} country Country code or name, for example "us", "canada", "ireland".
  * @param {number} gross Gross annual salary in the country's currency. A cell or a range.
  * @param {string} region Optional. State, province or region, for example "ny" or "on".
- * @param {string} year Optional. Tax year; calculations use the current year only.
+ * @param {string} year Optional. Tax year, e.g. 2027 or 2026. Blank for the newest year that has started.
  * @param {string} options Optional. Extra calculator inputs as "name=value; name=value".
  * @return Annual income tax.
  * @customfunction
@@ -49,7 +49,7 @@ function CALCBLOC_TAX(country, gross, region, year, options) {
  * @param {string} country Country code or name, for example "uk", "australia", "us".
  * @param {number} salary Gross annual salary in the country's currency. A cell or a range.
  * @param {string} region Optional. State or region, for example "nsw" (required for the US, Canada and Australia).
- * @param {string} year Optional. Tax year; calculations use the current year only.
+ * @param {string} year Optional. Tax year, e.g. 2027 or 2026. Blank for the newest year that has started.
  * @param {string} options Optional. Extra calculator inputs as "name=value; name=value", for example "pension_pct=5".
  * @return Total annual employer cost.
  * @customfunction
